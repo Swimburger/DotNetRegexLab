@@ -7,7 +7,7 @@ test("runs the real .NET regex and exposes groups and captures", async ({ page }
   await run.click();
 
   await expect(page.getByRole("heading", { name: "Results" })).toBeFocused();
-  await expect(page.getByText("2 matches", { exact: false })).toBeVisible();
+  await expect(page.locator(".result-summary")).toContainText("2 matches");
   await expect(page.getByRole("table", { name: "Groups and captures for match 1" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Capture history" }).first()).toBeVisible();
 
@@ -34,7 +34,7 @@ test("previews .NET replacement syntax", async ({ page }) => {
 
 test("reports invalid patterns only after evaluation and clears the error while editing", async ({ page }) => {
   await page.goto("/");
-  const pattern = page.getByLabel("Pattern");
+  const pattern = page.getByRole("textbox", { name: "Pattern", exact: true });
   await expect(pattern).toBeVisible({ timeout: 60_000 });
   await pattern.fill("(");
   await expect(page.locator("#pattern-error")).toHaveCount(0);
@@ -50,7 +50,7 @@ test("inserts quick-reference tokens and remains usable on a narrow viewport", a
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Run regex" })).toBeVisible({ timeout: 60_000 });
-  const pattern = page.getByLabel("Pattern");
+  const pattern = page.getByRole("textbox", { name: "Pattern", exact: true });
   await pattern.fill("");
   await page.getByRole("button", { name: /Insert Any Unicode letter/ }).click();
   await expect(pattern).toHaveValue("\\p{L}");

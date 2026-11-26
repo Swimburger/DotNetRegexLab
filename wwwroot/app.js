@@ -18,7 +18,7 @@ globalThis.regexLab = {
     }
   },
   focus(id) {
-    document.getElementById(id)?.focus({ preventScroll: false });
+    requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: false }));
   }
 };
 
