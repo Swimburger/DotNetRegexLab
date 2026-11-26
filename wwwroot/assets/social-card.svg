@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">.NET Regex Lab</title>
+  <desc id="description">A .NET regular expression pattern with highlighted match and capture results.</desc>
+  <rect width="1200" height="630" fill="#0d111b"/>
+  <circle cx="1050" cy="90" r="260" fill="#512bd4" opacity=".45"/>
+  <circle cx="110" cy="620" r="270" fill="#512bd4" opacity=".2"/>
+  <rect x="82" y="78" width="132" height="54" rx="10" fill="#512bd4"/>
+  <text x="148" y="114" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="28" font-weight="800">.NET</text>
+  <text x="238" y="116" fill="#eef2f8" font-family="system-ui,sans-serif" font-size="42" font-weight="800">Regex Lab</text>
+  <text x="82" y="220" fill="#eef2f8" font-family="system-ui,sans-serif" font-size="58" font-weight="800">See every match.</text>
+  <text x="82" y="286" fill="#eef2f8" font-family="system-ui,sans-serif" font-size="58" font-weight="800">Understand every capture.</text>
+  <rect x="82" y="354" width="1036" height="172" rx="18" fill="#151b27" stroke="#303b4e" stroke-width="3"/>
+  <text x="120" y="414" fill="#a9b3c4" font-family="ui-monospace,monospace" font-size="25">PATTERN</text>
+  <text x="120" y="466" fill="#eef2f8" font-family="ui-monospace,monospace" font-size="34">(?&lt;word&gt;\w+)(?:,\s*(?&lt;word&gt;\w+))*</text>
+  <rect x="784" y="384" width="292" height="100" rx="12" fill="#f3c73f"/>
+  <text x="930" y="425" text-anchor="middle" fill="#17120a" font-family="system-ui,sans-serif" font-size="22" font-weight="750">3 CAPTURES</text>
+  <text x="930" y="458" text-anchor="middle" fill="#17120a" font-family="ui-monospace,monospace" font-size="23">red · green · blue</text>
+  <text x="82" y="582" fill="#a9b3c4" font-family="system-ui,sans-serif" font-size="25">Runs locally in Blazor WebAssembly · regex.swimburger.net</text>
+</svg>

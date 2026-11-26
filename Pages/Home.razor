@@ -1,0 +1,439 @@
+@page "/"
+@using System.Text.RegularExpressions
+@using DotNetRegexLab.Data
+@inject RegexLabEngine Engine
+@inject IJSRuntime JS
+
+<PageTitle>.NET Regex Lab — Test System.Text.RegularExpressions online</PageTitle>
+
+<main class="lab" aria-labelledby="main-heading">
+    <section class="intro">
+        <div>
+            <p class="eyebrow">Executable .NET documentation</p>
+            <h1 id="main-heading" tabindex="-1">See exactly what your .NET regex captures.</h1>
+            <p>Run the actual .NET @Environment.Version regex engine, inspect every <code>Match</code>, <code>Group</code>, and <code>Capture</code>, then copy production-ready C#.</p>
+        </div>
+        <aside class="privacy-note" aria-label="Privacy and safety">
+            <strong>Runs locally</strong>
+            <span>Your pattern and test text never leave this browser. Evaluation is capped at @RegexLabEngine.MaximumMatches matches with a configurable timeout.</span>
+        </aside>
+    </section>
+
+    <section class="workbench" aria-labelledby="workbench-heading">
+        <div class="workbench-heading-row">
+            <div>
+                <p class="step-label">01 · Experiment</p>
+                <h2 id="workbench-heading">Regex workbench</h2>
+            </div>
+            <div class="example-picker field">
+                <label for="example">Curated example</label>
+                <select id="example" name="example" @bind="selectedExample" @bind:after="LoadSelectedExample">
+                    @foreach (var example in RegexExamples.All)
+                    {
+                        <option value="@example.Key">@example.Label</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <p class="example-description">@CurrentExample.Description</p>
+
+        <form class="regex-form" aria-labelledby="workbench-heading" @onsubmit="Run" @onsubmit:preventDefault>
+            <div class="pattern-row">
+                <div class="field pattern-field">
+                    <label for="pattern">Pattern</label>
+                    <span id="pattern-hint" class="hint">Use .NET regular expression syntax. Evaluation happens only when you select Run.</span>
+                    <textarea id="pattern" name="pattern" rows="3" maxlength="@RegexLabEngine.MaximumPatternLength"
+                              @ref="patternElement" @bind="Pattern" @bind:event="oninput"
+                              aria-describedby="pattern-hint@(Error is null ? null : " pattern-error")"
+                              aria-invalid="@(Error is null ? "false" : "true")" required
+                              autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+                    @if (Error is not null)
+                    {
+                        <p id="pattern-error" class="field-error"><span aria-hidden="true">⚠</span> @Error</p>
+                    }
+                </div>
+                <div class="field timeout-field">
+                    <label for="timeout">Timeout</label>
+                    <span id="timeout-hint" class="hint">1–@RegexLabEngine.MaximumTimeoutMilliseconds ms</span>
+                    <div class="input-with-suffix">
+                        <input id="timeout" name="timeout" type="number" min="1" max="@RegexLabEngine.MaximumTimeoutMilliseconds"
+                               step="50" @bind="TimeoutMilliseconds" aria-describedby="timeout-hint" />
+                        <span>ms</span>
+                    </div>
+                </div>
+            </div>
+
+            <fieldset class="mode-choice">
+                <legend>Operation</legend>
+                <label><input type="radio" name="mode" value="match" checked="@(Mode == RegexLabMode.Match)" @onchange="() => SetMode(RegexLabMode.Match)" /> Match</label>
+                <label><input type="radio" name="mode" value="replace" checked="@(Mode == RegexLabMode.Replace)" @onchange="() => SetMode(RegexLabMode.Replace)" /> Replace</label>
+            </fieldset>
+
+            <fieldset class="options-grid">
+                <legend>RegexOptions</legend>
+                @foreach (var option in OptionChoices)
+                {
+                    var optionId = $"option-{option.Value.ToString().ToLowerInvariant()}";
+                    <label for="@optionId" title="@option.Description">
+                        <input id="@optionId" name="options" type="checkbox" value="@option.Value"
+                               checked="@Options.HasFlag(option.Value)"
+                               @onchange="eventArgs => SetOption(option.Value, (bool)(eventArgs.Value ?? false))" />
+                        <span>@option.Label</span>
+                    </label>
+                }
+            </fieldset>
+
+            @if (Mode == RegexLabMode.Replace)
+            {
+                <div class="field">
+                    <label for="replacement">Replacement pattern</label>
+                    <span id="replacement-hint" class="hint">Use .NET substitutions such as <code>${name}</code>, <code>$1</code>, or <code>$&amp;</code>.</span>
+                    <input id="replacement" name="replacement" type="text" maxlength="@RegexLabEngine.MaximumReplacementLength"
+                           @bind="Replacement" @bind:event="oninput" aria-describedby="replacement-hint"
+                           autocorrect="off" autocapitalize="none" spellcheck="false" />
+                </div>
+            }
+
+            <div class="field">
+                <label for="test-input">Test text</label>
+                <span id="input-hint" class="hint">Up to @RegexLabEngine.MaximumInputLength.ToString("N0") characters. Pasted text remains on your device.</span>
+                <textarea id="test-input" name="input" rows="8" maxlength="@RegexLabEngine.MaximumInputLength"
+                          @bind="Input" @bind:event="oninput" aria-describedby="input-hint"
+                          autocorrect="off" autocapitalize="none" spellcheck="false"></textarea>
+            </div>
+
+            <div class="run-row">
+                <button id="run-button" class="primary-button" type="submit">Run regex</button>
+                <button type="button" class="secondary-button" @onclick="Reset">Reset example</button>
+                <p class="status" role="status" aria-live="polite">@Status</p>
+            </div>
+        </form>
+    </section>
+
+    @if (Result is not null && Result.Success)
+    {
+        <section class="results" aria-labelledby="results-heading">
+            <div class="section-heading-row">
+                <div>
+                    <p class="step-label">02 · Inspect</p>
+                    <h2 id="results-heading" tabindex="-1">Results</h2>
+                </div>
+                <p class="result-summary"><strong>@Result.Matches.Count</strong> @(Result.Matches.Count == 1 ? "match" : "matches") · @FormatElapsed(Result.Elapsed)</p>
+            </div>
+
+            @if (Result.Truncated)
+            {
+                <p class="notice">Results were truncated to keep the page responsive.</p>
+            }
+
+            @if (Mode == RegexLabMode.Replace)
+            {
+                <section class="output-card" aria-labelledby="replacement-output-heading">
+                    <div class="card-title-row">
+                        <h3 id="replacement-output-heading">Replacement output</h3>
+                        <button type="button" class="copy-button" @onclick="CopyReplacementOutput">Copy output</button>
+                    </div>
+                    <pre><code>@Result.ReplacementOutput</code></pre>
+                </section>
+            }
+            else
+            {
+                <section class="output-card" aria-labelledby="highlight-heading">
+                    <h3 id="highlight-heading">Highlighted input</h3>
+                    <pre class="highlighted-input">@foreach (var segment in HighlightSegments)
+                    {
+                        @if (segment.IsMatch)
+                        {
+                            <mark title="Match @segment.MatchNumber">@segment.Text</mark>
+                        }
+                        else
+                        {
+                            @segment.Text
+                        }
+                    }</pre>
+                </section>
+            }
+
+            @if (Result.Matches.Count == 0)
+            {
+                <p class="empty-state">No matches. Try another example, adjust the options, or check anchors and line-ending assumptions.</p>
+            }
+            else
+            {
+                <ol class="match-list">
+                    @foreach (var match in Result.Matches)
+                    {
+                        <li>
+                            <details open="@(match.Number == 1)">
+                                <summary><strong>Match @match.Number</strong> <span>index @match.Index · length @match.Length</span> <code>@VisibleValue(match.Value)</code></summary>
+                                <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="match-@match.Number-caption">
+                                    <table class="group-table">
+                                        <caption id="match-@match.Number-caption">Groups and captures for match @match.Number</caption>
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Group</th>
+                                                <th scope="col">Success</th>
+                                                <th scope="col">Index</th>
+                                                <th scope="col">Length</th>
+                                                <th scope="col">Value</th>
+                                                <th scope="col">Capture history</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var group in match.Groups)
+                                            {
+                                                <tr>
+                                                    <th scope="row" data-label="Group">@(group.Name == group.Number.ToString() ? group.Number : $"{group.Number}: {group.Name}")</th>
+                                                    <td data-label="Success">@(group.Success ? "Yes" : "No")</td>
+                                                    <td data-label="Index">@(group.Success ? group.Index.ToString() : "—")</td>
+                                                    <td data-label="Length">@(group.Success ? group.Length.ToString() : "—")</td>
+                                                    <td data-label="Value"><code>@VisibleValue(group.Value)</code></td>
+                                                    <td data-label="Capture history">
+                                                        @if (group.Captures.Count == 0)
+                                                        {
+                                                            <span>—</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <ol class="capture-list">
+                                                                @foreach (var capture in group.Captures)
+                                                                {
+                                                                    <li><code>@VisibleValue(capture.Value)</code> <span>@@ @capture.Index, length @capture.Length</span></li>
+                                                                }
+                                                            </ol>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+
+        <section class="code-section" aria-labelledby="code-heading">
+            <div>
+                <p class="step-label">03 · Use it</p>
+                <h2 id="code-heading">Copy production-ready C#</h2>
+            </div>
+            <div class="code-grid">
+                <article class="code-card">
+                    <div class="card-title-row"><h3>Runtime pattern</h3><button type="button" class="copy-button" @onclick="CopyRuntimeCode">Copy C#</button></div>
+                    <pre><code>@RuntimeCode</code></pre>
+                </article>
+                <article class="code-card">
+                    <div class="card-title-row"><h3>Source-generated pattern</h3><button type="button" class="copy-button" @onclick="CopyGeneratedCode">Copy C#</button></div>
+                    <pre><code>@GeneratedCode</code></pre>
+                    <p><code>GeneratedRegex</code> is preferred when the pattern is known at compile time. The source generator ignores <code>RegexOptions.Compiled</code>.</p>
+                </article>
+            </div>
+        </section>
+    }
+
+    <section class="reference" aria-labelledby="reference-heading">
+        <div>
+            <p class="step-label">Quick reference</p>
+            <h2 id="reference-heading">.NET regex syntax you can try</h2>
+            <p>Select a token to insert it at the pattern cursor. Replacement tokens target the replacement field when Replace is selected.</p>
+        </div>
+        <div class="reference-grid">
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="pattern-reference-caption">
+                <table class="reference-table">
+                    <caption id="pattern-reference-caption">Pattern tokens</caption>
+                    <thead><tr><th scope="col">Category</th><th scope="col">Token</th><th scope="col">Meaning</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in RegexReference.Items)
+                        {
+                            <tr><td data-label="Category">@item.Category</td><td data-label="Token"><button type="button" class="token-button" @onclick="() => InsertPattern(item.Token)"><code>@item.Token</code><span class="visually-hidden"> Insert @item.Description</span></button></td><td data-label="Meaning">@item.Description</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="replacement-reference-caption">
+                <table class="reference-table">
+                    <caption id="replacement-reference-caption">Replacement tokens</caption>
+                    <thead><tr><th scope="col">Token</th><th scope="col">Meaning</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in RegexReference.Replacements)
+                        {
+                            <tr><td data-label="Token"><button type="button" class="token-button" @onclick="() => InsertReplacement(item.Token)"><code>@item.Token</code><span class="visually-hidden"> Insert @item.Description</span></button></td><td data-label="Meaning">@item.Description</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="notes" aria-labelledby="notes-heading">
+        <h2 id="notes-heading">Runtime and safety notes</h2>
+        <div class="note-grid">
+            <article><h3>Exact engine</h3><p>Results come from <code>System.Text.RegularExpressions</code> on .NET @Environment.Version running in Blazor WebAssembly—not a JavaScript regex approximation.</p></article>
+            <article><h3>Timing is local</h3><p>Elapsed time is useful for comparisons in this browser. It is not a server CLR benchmark. Test production hot paths with representative data and BenchmarkDotNet.</p></article>
+            <article><h3>Patterns are code</h3><p>A timeout limits excessive backtracking but does not make an untrusted pattern safe. Prefer trusted patterns and consider <code>NonBacktracking</code> where compatible.</p></article>
+        </div>
+    </section>
+</main>
+
+@code {
+    private static readonly OptionChoice[] OptionChoices =
+    [
+        new(RegexOptions.IgnoreCase, "IgnoreCase", "Case-insensitive matching"),
+        new(RegexOptions.Multiline, "Multiline", "^ and $ match at line boundaries"),
+        new(RegexOptions.Singleline, "Singleline", ". also matches newline characters"),
+        new(RegexOptions.ExplicitCapture, "ExplicitCapture", "Only named groups capture"),
+        new(RegexOptions.IgnorePatternWhitespace, "IgnorePatternWhitespace", "Ignore unescaped whitespace and enable # comments"),
+        new(RegexOptions.CultureInvariant, "CultureInvariant", "Ignore culture-specific casing"),
+        new(RegexOptions.NonBacktracking, "NonBacktracking", "Use the linear-time engine"),
+        new(RegexOptions.RightToLeft, "RightToLeft", "Search from right to left"),
+        new(RegexOptions.ECMAScript, "ECMAScript", "Use ECMAScript-compatible behavior")
+    ];
+
+    private ElementReference patternElement;
+    private string selectedExample = RegexExamples.All[0].Key;
+    private string pattern = string.Empty;
+    private string input = string.Empty;
+    private string replacement = string.Empty;
+    private int timeoutMilliseconds = 500;
+    private RegexOptions options;
+    private RegexLabMode mode;
+    private RegexLabResult? result;
+    private string? error;
+    private string status = "Choose an example or enter a pattern, then run it.";
+
+    private RegexExample CurrentExample => RegexExamples.All.Single(example => example.Key == selectedExample);
+    private string Pattern { get => pattern; set { pattern = value; error = null; } }
+    private string Input { get => input; set { input = value; error = null; } }
+    private string Replacement { get => replacement; set { replacement = value; error = null; } }
+    private int TimeoutMilliseconds { get => timeoutMilliseconds; set { timeoutMilliseconds = value; error = null; } }
+    private RegexOptions Options { get => options; set { options = value; error = null; } }
+    private RegexLabMode Mode { get => mode; set { mode = value; error = null; } }
+    private RegexLabResult? Result => result;
+    private string? Error => error;
+    private string Status => status;
+    private string RuntimeCode => RegexCodeGenerator.Runtime(CreateRequest());
+    private string GeneratedCode => RegexCodeGenerator.Generated(CreateRequest());
+    private IReadOnlyList<HighlightSegment> HighlightSegments => BuildHighlightSegments();
+
+    protected override void OnInitialized() => LoadSelectedExample();
+
+    private void LoadSelectedExample()
+    {
+        var example = CurrentExample;
+        Pattern = example.Pattern;
+        Input = example.Input;
+        Replacement = example.Replacement;
+        Options = example.Options;
+        Mode = example.Mode;
+        result = null;
+        status = $"Loaded {example.Label}. Select Run regex to evaluate it.";
+    }
+
+    private void Reset() => LoadSelectedExample();
+    private void SetMode(RegexLabMode value) { Mode = value; result = null; }
+
+    private void SetOption(RegexOptions option, bool enabled)
+    {
+        Options = enabled ? Options | option : Options & ~option;
+        result = null;
+    }
+
+    private async Task Run()
+    {
+        result = Engine.Evaluate(CreateRequest());
+        if (!result.Success)
+        {
+            error = result.Error;
+            status = "The regex could not be evaluated. Review the pattern error.";
+            await Focus("pattern");
+            return;
+        }
+
+        error = null;
+        status = $"Evaluation complete: {result.Matches.Count} {(result.Matches.Count == 1 ? "match" : "matches")} in {FormatElapsed(result.Elapsed)}.";
+        await InvokeAsync(StateHasChanged);
+        await Focus("results-heading");
+    }
+
+    private RegexLabRequest CreateRequest() => new(Pattern, Input, Options, TimeoutMilliseconds, Mode, Replacement);
+
+    private async Task InsertPattern(string token)
+    {
+        try
+        {
+            Pattern = await JS.InvokeAsync<string>("regexLab.insertText", patternElement, token);
+            status = $"Inserted {token} into the pattern.";
+        }
+        catch (JSException)
+        {
+            Pattern += token;
+            status = $"Appended {token} to the pattern.";
+        }
+    }
+
+    private void InsertReplacement(string token)
+    {
+        Mode = RegexLabMode.Replace;
+        Replacement += token;
+        result = null;
+        status = $"Inserted {token} into the replacement pattern.";
+    }
+
+    private async Task Copy(string text, string message)
+    {
+        try
+        {
+            var copied = await JS.InvokeAsync<bool>("regexLab.copyText", text);
+            status = copied ? message : "Copy failed. Select the text and copy it manually.";
+        }
+        catch (JSException)
+        {
+            status = "Copy failed. Select the text and copy it manually.";
+        }
+    }
+
+    private Task CopyReplacementOutput() => Copy(Result?.ReplacementOutput ?? string.Empty, "Replacement output copied.");
+    private Task CopyRuntimeCode() => Copy(RuntimeCode, "Runtime C# copied.");
+    private Task CopyGeneratedCode() => Copy(GeneratedCode, "Source-generated C# copied.");
+
+    private async Task Focus(string id)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("regexLab.focus", id);
+        }
+        catch (JSException)
+        {
+            // Focus enhancement is optional; the visible result still updates.
+        }
+    }
+
+    private IReadOnlyList<HighlightSegment> BuildHighlightSegments()
+    {
+        if (Result is null || !Result.Success || Result.Matches.Count == 0)
+        {
+            return [new HighlightSegment(Input, false, 0)];
+        }
+
+        var segments = new List<HighlightSegment>();
+        var cursor = 0;
+        foreach (var match in Result.Matches.Where(match => match.Length > 0).OrderBy(match => match.Index))
+        {
+            if (match.Index < cursor) continue;
+            if (match.Index > cursor) segments.Add(new HighlightSegment(Input[cursor..match.Index], false, 0));
+            segments.Add(new HighlightSegment(Input.Substring(match.Index, match.Length), true, match.Number));
+            cursor = match.Index + match.Length;
+        }
+        if (cursor < Input.Length) segments.Add(new HighlightSegment(Input[cursor..], false, 0));
+        return segments;
+    }
+
+    private static string VisibleValue(string value) => value.Length == 0 ? "(empty)" : value;
+    private static string FormatElapsed(TimeSpan elapsed) => elapsed.TotalMilliseconds < 1 ? "<1 ms" : $"{elapsed.TotalMilliseconds:N1} ms";
+
+    private sealed record OptionChoice(RegexOptions Value, string Label, string Description);
+    private sealed record HighlightSegment(string Text, bool IsMatch, int MatchNumber);
+}

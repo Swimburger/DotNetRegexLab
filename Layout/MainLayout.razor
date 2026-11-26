@@ -1,0 +1,32 @@
+@inherits LayoutComponentBase
+
+<a class="skip-link" href="#main-heading">Skip to main content</a>
+<header class="site-header">
+    <div class="brand-lockup">
+        <a class="brand" href="/" aria-label=".NET Regex Lab home">
+            <span class="brand-dotnet">.NET</span>
+            <span>Regex Lab</span>
+        </a>
+        <p>Test the real <code>System.Text.RegularExpressions</code> engine without opening a project.</p>
+    </div>
+    <details class="resources">
+        <summary>Documentation and source</summary>
+        <nav aria-label="Regex Lab resources">
+            <a href="https://learn.microsoft.com/dotnet/standard/base-types/regular-expressions">.NET regex docs</a>
+            <a href="https://learn.microsoft.com/dotnet/standard/base-types/regular-expression-language-quick-reference">Language reference</a>
+            <a href="https://github.com/Swimburger/DotNetRegexLab">Source code</a>
+        </nav>
+    </details>
+</header>
+
+@Body
+
+<footer class="site-footer">
+    <div class="footer-inner">
+        <div class="footer-owner">
+            <span class="burger-mark" aria-hidden="true">🍔</span>
+            <span>Tool by Niels Swimberghe — <a href="https://swimburger.net">swimburger.net</a> · <a href="https://x.com/RealSwimburger">X</a> · <a href="https://swimburger.net/privacy">Privacy Policy</a></span>
+        </div>
+        <small>Your pattern and test text stay in this browser. This site has no server-side regex execution and does not place input in the URL.</small>
+    </div>
+</footer>
