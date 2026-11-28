@@ -6,11 +6,11 @@
 
 <PageTitle>.NET Regex Tester — Test System.Text.RegularExpressions online</PageTitle>
 
-<main class="lab" aria-labelledby="main-heading">
-    <section class="workbench" aria-labelledby="main-heading">
+<main id="main-content" class="lab" tabindex="-1" aria-labelledby="task-heading">
+    <section class="workbench" aria-labelledby="task-heading">
         <div class="workbench-heading-row">
             <div>
-                <h1 id="main-heading" tabindex="-1">.NET Regex Tester</h1>
+                <h1 id="task-heading">Test a regex</h1>
                 <p>Test a pattern with <code>System.Text.RegularExpressions</code> and inspect every match, group, and capture.</p>
             </div>
             <div class="example-picker field">
@@ -25,7 +25,7 @@
         </div>
         <p class="example-description">@CurrentExample.Description</p>
 
-        <form class="regex-form" aria-labelledby="main-heading" @onsubmit="Run" @onsubmit:preventDefault>
+        <form class="regex-form" aria-labelledby="task-heading" @onsubmit="Run" @onsubmit:preventDefault>
             <div class="pattern-row">
                 <div class="field pattern-field">
                     <label for="pattern">Pattern</label>

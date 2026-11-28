@@ -4,6 +4,8 @@ test("runs the real .NET regex and exposes groups and captures", async ({ page }
   await page.goto("/");
   const run = page.getByRole("button", { name: "Run regex" });
   await expect(run).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Test a regex" })).toBeVisible();
+  await expect(page.getByText(".NET Regex Tester", { exact: true })).toHaveCount(1);
   await run.click();
 
   await expect(page.getByRole("heading", { name: "Results" })).toBeFocused();
