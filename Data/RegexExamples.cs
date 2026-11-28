@@ -11,7 +11,8 @@ public sealed record RegexExample(
     string Input,
     RegexOptions Options = RegexOptions.None,
     RegexLabMode Mode = RegexLabMode.Match,
-    string Replacement = "");
+    string Replacement = "",
+    int TimeoutMilliseconds = 500);
 
 public static class RegexExamples
 {
@@ -65,6 +66,28 @@ public static class RegexExamples
             "Lovelace, Ada\nHopper, Grace",
             RegexOptions.None,
             RegexLabMode.Replace,
-            "${first} ${last}")
+            "${first} ${last}"),
+        new(
+            "unicode-digits",
+            @"\d includes Unicode digits",
+            @"A common validation surprise: .NET \d matches every Unicode decimal digit, not only 0–9. Use [0-9] when ASCII is required.",
+            @"^\d+$",
+            "١٢٣٤٥"),
+        new(
+            "absolute-end-anchor",
+            @"$ versus \z",
+            @"$ can match before a final newline. Use \z when validation must consume the absolute end of the string.",
+            @"^[A-Z]+$",
+            "VALID\n"),
+        new(
+            "backtracking-timeout",
+            "Backtracking timeout",
+            "A nested quantifier can backtrack exponentially on a near miss. The short timeout keeps the browser responsive; compare with a compatible NonBacktracking pattern.",
+            @"^(a+)+$",
+            new string('a', 2_000) + "!",
+            RegexOptions.None,
+            RegexLabMode.Match,
+            "",
+            50)
     ];
 }
