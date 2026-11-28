@@ -17,7 +17,7 @@ test("runs the real .NET regex and exposes groups and captures", async ({ page }
   await expect(firstMatchTable).toContainText("red");
   await expect(firstMatchTable).toContainText("green");
   await expect(firstMatchTable).toContainText("blue");
-  await expect(page.getByRole("heading", { name: "Copy production-ready C#" })).toBeVisible();
+  await page.getByText("C# for this regex", { exact: true }).click();
   await expect(page.getByText("GeneratedRegex", { exact: false }).first()).toBeVisible();
 });
 
@@ -52,6 +52,7 @@ test("inserts quick-reference tokens and remains usable on a narrow viewport", a
   await expect(page.getByRole("button", { name: "Run regex" })).toBeVisible({ timeout: 60_000 });
   const pattern = page.getByRole("textbox", { name: "Pattern", exact: true });
   await pattern.fill("");
+  await page.getByText(".NET regex quick reference", { exact: true }).click();
   await page.getByRole("button", { name: /Insert Any Unicode letter/ }).click();
   await expect(pattern).toHaveValue("\\p{L}");
   await expect(page.getByRole("table", { name: "Pattern tokens" })).toBeVisible();

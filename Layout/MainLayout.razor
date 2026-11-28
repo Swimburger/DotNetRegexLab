@@ -3,20 +3,13 @@
 <a class="skip-link" href="#main-heading">Skip to main content</a>
 <header class="site-header">
     <div class="brand-lockup">
-        <a class="brand" href="/" aria-label=".NET Regex Lab home">
-            <span class="brand-dotnet">.NET</span>
-            <span>Regex Lab</span>
-        </a>
-        <p>Test the real <code>System.Text.RegularExpressions</code> engine without opening a project.</p>
+        <a class="brand" href="/" aria-label=".NET Regex Tester home">.NET Regex Tester</a>
+        <p>Quickly test .NET patterns, groups, captures, and replacements.</p>
     </div>
-    <details class="resources">
-        <summary>Documentation and source</summary>
-        <nav aria-label="Regex Lab resources">
-            <a href="https://learn.microsoft.com/dotnet/standard/base-types/regular-expressions">.NET regex docs</a>
-            <a href="https://learn.microsoft.com/dotnet/standard/base-types/regular-expression-language-quick-reference">Language reference</a>
-            <a href="https://github.com/Swimburger/DotNetRegexLab">Source code</a>
-        </nav>
-    </details>
+    <nav class="resources" aria-label="Regex Tester resources">
+        <a href="https://learn.microsoft.com/dotnet/standard/base-types/regular-expression-language-quick-reference">Docs</a>
+        <a href="https://github.com/Swimburger/DotNetRegexLab">Source</a>
+    </nav>
 </header>
 
 @Body
@@ -27,6 +20,6 @@
             <span class="burger-mark" aria-hidden="true">🍔</span>
             <span>Tool by Niels Swimberghe — <a href="https://swimburger.net">swimburger.net</a> · <a href="https://x.com/RealSwimburger">X</a> · <a href="https://swimburger.net/privacy">Privacy Policy</a></span>
         </div>
-        <small>Your pattern and test text stay in this browser. This site has no server-side regex execution and does not place input in the URL.</small>
+        <small>Runs in this browser with .NET WebAssembly. Your input is not uploaded.</small>
     </div>
 </footer>

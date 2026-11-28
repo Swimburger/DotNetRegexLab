@@ -4,26 +4,14 @@
 @inject RegexLabEngine Engine
 @inject IJSRuntime JS
 
-<PageTitle>.NET Regex Lab — Test System.Text.RegularExpressions online</PageTitle>
+<PageTitle>.NET Regex Tester — Test System.Text.RegularExpressions online</PageTitle>
 
 <main class="lab" aria-labelledby="main-heading">
-    <section class="intro">
-        <div>
-            <p class="eyebrow">Executable .NET documentation</p>
-            <h1 id="main-heading" tabindex="-1">See exactly what your .NET regex captures.</h1>
-            <p>Run the actual .NET @Environment.Version regex engine, inspect every <code>Match</code>, <code>Group</code>, and <code>Capture</code>, then copy production-ready C#.</p>
-        </div>
-        <aside class="privacy-note" aria-label="Privacy and safety">
-            <strong>Runs locally</strong>
-            <span>Your pattern and test text never leave this browser. Evaluation is capped at @RegexLabEngine.MaximumMatches matches with a configurable timeout.</span>
-        </aside>
-    </section>
-
-    <section class="workbench" aria-labelledby="workbench-heading">
+    <section class="workbench" aria-labelledby="main-heading">
         <div class="workbench-heading-row">
             <div>
-                <p class="step-label">01 · Experiment</p>
-                <h2 id="workbench-heading">Regex workbench</h2>
+                <h1 id="main-heading" tabindex="-1">.NET Regex Tester</h1>
+                <p>Test a pattern with <code>System.Text.RegularExpressions</code> and inspect every match, group, and capture.</p>
             </div>
             <div class="example-picker field">
                 <label for="example">Curated example</label>
@@ -37,7 +25,7 @@
         </div>
         <p class="example-description">@CurrentExample.Description</p>
 
-        <form class="regex-form" aria-labelledby="workbench-heading" @onsubmit="Run" @onsubmit:preventDefault>
+        <form class="regex-form" aria-labelledby="main-heading" @onsubmit="Run" @onsubmit:preventDefault>
             <div class="pattern-row">
                 <div class="field pattern-field">
                     <label for="pattern">Pattern</label>
@@ -52,15 +40,6 @@
                         <p id="pattern-error" class="field-error"><span aria-hidden="true">⚠</span> @Error</p>
                     }
                 </div>
-                <div class="field timeout-field">
-                    <label for="timeout">Timeout</label>
-                    <span id="timeout-hint" class="hint">1–@RegexLabEngine.MaximumTimeoutMilliseconds ms</span>
-                    <div class="input-with-suffix">
-                        <input id="timeout" name="timeout" type="number" min="1" max="@RegexLabEngine.MaximumTimeoutMilliseconds"
-                               step="50" @bind="TimeoutMilliseconds" aria-describedby="timeout-hint" />
-                        <span>ms</span>
-                    </div>
-                </div>
             </div>
 
             <fieldset class="mode-choice">
@@ -69,19 +48,33 @@
                 <label><input type="radio" name="mode" value="replace" checked="@(Mode == RegexLabMode.Replace)" @onchange="() => SetMode(RegexLabMode.Replace)" /> Replace</label>
             </fieldset>
 
-            <fieldset class="options-grid">
-                <legend>RegexOptions</legend>
-                @foreach (var option in OptionChoices)
-                {
-                    var optionId = $"option-{option.Value.ToString().ToLowerInvariant()}";
-                    <label for="@optionId" title="@option.Description">
-                        <input id="@optionId" name="options" type="checkbox" value="@option.Value"
-                               checked="@Options.HasFlag(option.Value)"
-                               @onchange="eventArgs => SetOption(option.Value, (bool)(eventArgs.Value ?? false))" />
-                        <span>@option.Label</span>
-                    </label>
-                }
-            </fieldset>
+            <details class="options-panel">
+                <summary>Regex options and timeout</summary>
+                <div class="options-content">
+                    <div class="field timeout-field">
+                        <label for="timeout">Timeout</label>
+                        <span id="timeout-hint" class="hint">1–@RegexLabEngine.MaximumTimeoutMilliseconds ms</span>
+                        <div class="input-with-suffix">
+                            <input id="timeout" name="timeout" type="number" min="1" max="@RegexLabEngine.MaximumTimeoutMilliseconds"
+                                   step="50" @bind="TimeoutMilliseconds" aria-describedby="timeout-hint" />
+                            <span>ms</span>
+                        </div>
+                    </div>
+                    <fieldset class="options-grid">
+                        <legend>RegexOptions</legend>
+                        @foreach (var option in OptionChoices)
+                        {
+                            var optionId = $"option-{option.Value.ToString().ToLowerInvariant()}";
+                            <label for="@optionId" title="@option.Description">
+                                <input id="@optionId" name="options" type="checkbox" value="@option.Value"
+                                       checked="@Options.HasFlag(option.Value)"
+                                       @onchange="eventArgs => SetOption(option.Value, (bool)(eventArgs.Value ?? false))" />
+                                <span>@option.Label</span>
+                            </label>
+                        }
+                    </fieldset>
+                </div>
+            </details>
 
             @if (Mode == RegexLabMode.Replace)
             {
@@ -115,7 +108,6 @@
         <section class="results" aria-labelledby="results-heading">
             <div class="section-heading-row">
                 <div>
-                    <p class="step-label">02 · Inspect</p>
                     <h2 id="results-heading" tabindex="-1">Results</h2>
                 </div>
                 <p class="result-summary"><strong>@Result.Matches.Count</strong> @(Result.Matches.Count == 1 ? "match" : "matches") · @FormatElapsed(Result.Elapsed)</p>
@@ -215,12 +207,9 @@
             }
         </section>
 
-        <section class="code-section" aria-labelledby="code-heading">
-            <div>
-                <p class="step-label">03 · Use it</p>
-                <h2 id="code-heading">Copy production-ready C#</h2>
-            </div>
-            <div class="code-grid">
+        <details class="code-section">
+            <summary id="code-heading">C# for this regex</summary>
+            <div class="code-grid details-content">
                 <article class="code-card">
                     <div class="card-title-row"><h3>Runtime pattern</h3><button type="button" class="copy-button" @onclick="CopyRuntimeCode">Copy C#</button></div>
                     <pre><code>@RuntimeCode</code></pre>
@@ -231,15 +220,13 @@
                     <p><code>GeneratedRegex</code> is preferred when the pattern is known at compile time. The source generator ignores <code>RegexOptions.Compiled</code>.</p>
                 </article>
             </div>
-        </section>
+        </details>
     }
 
-    <section class="reference" aria-labelledby="reference-heading">
-        <div>
-            <p class="step-label">Quick reference</p>
-            <h2 id="reference-heading">.NET regex syntax you can try</h2>
+    <details class="reference">
+        <summary id="reference-heading">.NET regex quick reference</summary>
+        <div class="details-content">
             <p>Select a token to insert it at the pattern cursor. Replacement tokens target the replacement field when Replace is selected.</p>
-        </div>
         <div class="reference-grid">
             <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="pattern-reference-caption">
                 <table class="reference-table">
@@ -266,16 +253,9 @@
                 </table>
             </div>
         </div>
-    </section>
-
-    <section class="notes" aria-labelledby="notes-heading">
-        <h2 id="notes-heading">Runtime and safety notes</h2>
-        <div class="note-grid">
-            <article><h3>Exact engine</h3><p>Results come from <code>System.Text.RegularExpressions</code> on .NET @Environment.Version running in Blazor WebAssembly—not a JavaScript regex approximation.</p></article>
-            <article><h3>Timing is local</h3><p>Elapsed time is useful for comparisons in this browser. It is not a server CLR benchmark. Test production hot paths with representative data and BenchmarkDotNet.</p></article>
-            <article><h3>Patterns are code</h3><p>A timeout limits excessive backtracking but does not make an untrusted pattern safe. Prefer trusted patterns and consider <code>NonBacktracking</code> where compatible.</p></article>
+        <p class="runtime-note">Runs locally on .NET @Environment.Version WebAssembly. Timing is browser-local; use BenchmarkDotNet for production benchmarks.</p>
         </div>
-    </section>
+    </details>
 </main>
 
 @code {
