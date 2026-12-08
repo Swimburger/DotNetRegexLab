@@ -3,3 +3,6 @@ packages: []
 allowBuilds:
   esbuild: true
   workerd: true
+
+overrides:
+  ws: 8.23.1
